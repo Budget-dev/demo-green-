@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --ssv-olive: #3a5a32;
+    --ssv-olive-dark: #1f331b;
+    --ssv-olive-bright: #4a7031;
+    --ssv-sage: #84a955;
+    --ssv-cream: #f4f1ea;
+    --ssv-bg: #faf8f3;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  body {
+    background: #faf8f3;
+    color: #1f331b;
+    overflow-x: hidden;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes ssv-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.ssv-shimmer-hover:hover .ssv-shimmer-bar {
+  animation: ssv-shimmer 0.9s ease-out;
+}
