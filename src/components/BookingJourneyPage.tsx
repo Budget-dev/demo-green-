@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -56,6 +56,8 @@ function buildCalendarDays() {
   const year = now.getFullYear();
   const month = now.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDayJs = new Date(year, month, 1).getDay();
+  const leadingEmpty = (firstDayJs + 6) % 7; // Mon=0 .. Sun=6
   const monthName = now.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
   const list: { dayNum: number; label: string; isPast: boolean }[] = [];
   for (let d = 1; d <= daysInMonth; d++) {
@@ -71,7 +73,7 @@ function buildCalendarDays() {
       isPast: d < now.getDate(),
     });
   }
-  return { monthName, list, todayNum: now.getDate() };
+  return { monthName, list, leadingEmpty, todayNum: now.getDate() };
 }
 
 export function BookingJourneyPage({
@@ -99,6 +101,16 @@ export function BookingJourneyPage({
   const currentServiceObj = JOURNEY_SERVICES.find((s) => s.id === serviceId)!;
   const workGroup = currentServiceObj.isGardening ? 'gardening' : 'cleaning';
   const [workTypeId, setWorkTypeId] = useState<string>(WORK_TYPES[workGroup][0].id);
+
+  useEffect(() => {
+    setServiceId(initialServiceId);
+    setRequirementId(SERVICE_REQUIREMENTS[initialServiceId][0].id);
+    setAdditionalIds([]);
+    const grp = JOURNEY_SERVICES.find((s) => s.id === initialServiceId)?.isGardening
+      ? 'gardening'
+      : 'cleaning';
+    setWorkTypeId(WORK_TYPES[grp][0].id);
+  }, [initialServiceId]);
 
   // Screen 2 state (Calendar, Time Slot, Address, Special Instructions)
   const cal = useMemo(() => buildCalendarDays(), []);
@@ -605,6 +617,9 @@ export function BookingJourneyPage({
               </div>
 
               <div className="grid grid-cols-7 gap-1.5 text-center">
+                {Array.from({ length: cal.leadingEmpty }).map((_, idx) => (
+                  <span key={`pad-${idx}`} aria-hidden="true" />
+                ))}
                 {cal.list.map((d) => {
                   const selected = d.dayNum === selectedDayNum;
                   return (

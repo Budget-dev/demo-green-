@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Bell,
@@ -42,6 +42,12 @@ export function TrackBookingPage({
   const [rating, setRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const [reviewSaved, setReviewSaved] = useState(false);
+
+  useEffect(() => {
+    if (initialBookingId) {
+      setSearchId(initialBookingId);
+    }
+  }, [initialBookingId]);
 
   const activeBooking =
     bookings.find(
