@@ -103,6 +103,117 @@ export function MobileExperience({
     onStartBooking(mapServiceToJourneyId(service.id));
   };
 
+  const renderSearchAndCatalog = () => (
+    <>
+      {/* Search Input + Filter Button */}
+      <div className="flex items-center gap-2.5">
+        <label className="flex flex-1 items-center gap-2.5 rounded-full bg-white px-4 py-2.5 shadow-sm border border-[#3A5A32]/12">
+          <Search className="h-4 w-4 text-[#3A5A32]/55 shrink-0" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Deep clean, sofa, garden..."
+            className="w-full bg-transparent text-xs font-semibold text-[#1F331B] placeholder:text-[#3A5A32]/45 outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="text-[#3A5A32]/50 hover:text-[#1F331B]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </label>
+
+        <button
+          type="button"
+          onClick={() => setFilterOpen(true)}
+          aria-label="Filter services"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#1F331B] shadow-sm border border-[#3A5A32]/12 cursor-pointer"
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Automated Swiping Service Banner Carousel on Home only */}
+      {route === 'home' && (
+        <ServiceBannerCarousel
+          variant="mobile"
+          onSelectService={(id) => onStartBooking(mapServiceToJourneyId(id))}
+        />
+      )}
+
+      {/* Categories Horizontal Strip */}
+      <section>
+        <div className="flex items-center justify-between mb-2.5">
+          <h2 className="text-[15px] font-extrabold text-[#1F331B]">Categories</h2>
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('all')}
+            className="text-xs font-bold text-[#4A7031] cursor-pointer"
+          >
+            See all
+          </button>
+        </div>
+
+        <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+          {SERVICE_CATEGORIES.map((cat) => {
+            const active = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 transition cursor-pointer border ${
+                  active
+                    ? 'bg-[#3A5A32] text-white border-[#3A5A32] shadow-sm'
+                    : 'bg-white text-[#1F331B] border-[#3A5A32]/10'
+                }`}
+              >
+                <img
+                  src={cat.thumb}
+                  alt={cat.shortLabel}
+                  className="h-7 w-7 rounded-xl object-cover shrink-0"
+                />
+                <span className="text-xs font-bold whitespace-nowrap">{cat.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Popular / Filtered Services 2-Column Grid */}
+      <section>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-[15px] font-extrabold text-[#1F331B]">
+            {selectedCategory === 'all'
+              ? 'Hyderabad Services'
+              : SERVICE_CATEGORIES.find((c) => c.id === selectedCategory)?.label}
+          </h2>
+          <span className="text-[11px] font-bold text-[#3A5A32]/60">
+            {filteredServices.length} available
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          {filteredServices.map((service) => (
+            <ServiceCard
+              key={service.id}
+              service={service}
+              compact
+              isFavorite={favorites.includes(service.id)}
+              onToggleFavorite={onToggleFavorite}
+              onSelect={handleSelectServiceCard}
+              onQuickAdd={handleSelectServiceCard}
+            />
+          ))}
+        </div>
+      </section>
+    </>
+  );
+
   return (
     <div className="min-h-screen w-full bg-[#FAF8F3] text-[#1F331B] flex flex-col">
       {/* Normal Full-Width Sticky Mobile Header */}
@@ -166,19 +277,25 @@ export function MobileExperience({
               <h2 className="text-lg font-extrabold text-[#1F331B]">Saved Services</h2>
               <span className="text-xs font-bold text-[#4A7031]">{savedServices.length} saved</span>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              {savedServices.map((service) => (
-                <ServiceCard
-                  key={service.id}
-                  service={service}
-                  compact
-                  isFavorite
-                  onToggleFavorite={onToggleFavorite}
-                  onSelect={handleSelectServiceCard}
-                  onQuickAdd={handleSelectServiceCard}
-                />
-              ))}
-            </div>
+            {savedServices.length === 0 ? (
+              <div className="rounded-3xl bg-white p-6 text-center text-xs text-[#3A5A32]/70 border border-[#3A5A32]/10">
+                No saved services yet. Tap the heart icon on any service to save it here.
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {savedServices.map((service) => (
+                  <ServiceCard
+                    key={service.id}
+                    service={service}
+                    compact
+                    isFavorite
+                    onToggleFavorite={onToggleFavorite}
+                    onSelect={handleSelectServiceCard}
+                    onQuickAdd={handleSelectServiceCard}
+                  />
+                ))}
+              </div>
+            )}
           </section>
         ) : route === 'book' ? (
           <BookingJourneyPage
@@ -210,112 +327,19 @@ export function MobileExperience({
           <GalleryPageContent compact />
         ) : route === 'contact' ? (
           <ContactPageContent compact />
+        ) : route === 'services' ? (
+          <div className="pt-1 space-y-4">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-[#4A7031]">
+                SSV Services Catalog
+              </span>
+              <h1 className="text-xl font-extrabold text-[#1F331B]">All Cleaning &amp; Garden Services</h1>
+            </div>
+            {renderSearchAndCatalog()}
+          </div>
         ) : (
           <>
-            {/* Search Input + Filter Button */}
-            <div className="flex items-center gap-2.5">
-              <label className="flex flex-1 items-center gap-2.5 rounded-full bg-white px-4 py-2.5 shadow-sm border border-[#3A5A32]/12">
-                <Search className="h-4 w-4 text-[#3A5A32]/55 shrink-0" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Deep clean, sofa, garden..."
-                  className="w-full bg-transparent text-xs font-semibold text-[#1F331B] placeholder:text-[#3A5A32]/45 outline-none"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="text-[#3A5A32]/50 hover:text-[#1F331B]"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </label>
-
-              <button
-                type="button"
-                onClick={() => setFilterOpen(true)}
-                aria-label="Filter services"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#1F331B] shadow-sm border border-[#3A5A32]/12 cursor-pointer"
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Automated Swiping Service Banner Carousel */}
-            <ServiceBannerCarousel
-              variant="mobile"
-              onSelectService={(id) => onStartBooking(mapServiceToJourneyId(id))}
-            />
-
-            {/* Categories Horizontal Strip */}
-            <section>
-              <div className="flex items-center justify-between mb-2.5">
-                <h2 className="text-[15px] font-extrabold text-[#1F331B]">Categories</h2>
-                <button
-                  type="button"
-                  onClick={() => setSelectedCategory('all')}
-                  className="text-xs font-bold text-[#4A7031] cursor-pointer"
-                >
-                  See all
-                </button>
-              </div>
-
-              <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
-                {SERVICE_CATEGORIES.map((cat) => {
-                  const active = selectedCategory === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setSelectedCategory(cat.id)}
-                      className={`flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 transition cursor-pointer border ${
-                        active
-                          ? 'bg-[#3A5A32] text-white border-[#3A5A32] shadow-sm'
-                          : 'bg-white text-[#1F331B] border-[#3A5A32]/10'
-                      }`}
-                    >
-                      <img
-                        src={cat.thumb}
-                        alt={cat.shortLabel}
-                        className="h-7 w-7 rounded-xl object-cover shrink-0"
-                      />
-                      <span className="text-xs font-bold whitespace-nowrap">{cat.shortLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Popular / Filtered Services 2-Column Grid */}
-            <section>
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-[15px] font-extrabold text-[#1F331B]">
-                  {selectedCategory === 'all'
-                    ? 'Hyderabad Services'
-                    : SERVICE_CATEGORIES.find((c) => c.id === selectedCategory)?.label}
-                </h2>
-                <span className="text-[11px] font-bold text-[#3A5A32]/60">
-                  {filteredServices.length} available
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                {filteredServices.map((service) => (
-                  <ServiceCard
-                    key={service.id}
-                    service={service}
-                    compact
-                    isFavorite={favorites.includes(service.id)}
-                    onToggleFavorite={onToggleFavorite}
-                    onSelect={handleSelectServiceCard}
-                    onQuickAdd={handleSelectServiceCard}
-                  />
-                ))}
-              </div>
-            </section>
+            {renderSearchAndCatalog()}
 
             {/* Hyderabad Areas & Quick Contact */}
             <section className="rounded-3xl bg-white p-4 border border-[#3A5A32]/10">
@@ -478,8 +502,9 @@ export function MobileExperience({
                 <div className="mt-4 space-y-1">
                   {(
                     [
-                      { id: 'home', label: 'Home & Services' },
-                      { id: 'book', label: '8-Step Booking' },
+                      { id: 'home', label: 'Home & Overview' },
+                      { id: 'services', label: 'All Services' },
+                      { id: 'book', label: 'Book Service' },
                       { id: 'track', label: 'Track Booking' },
                       { id: 'admin', label: 'Admin & Staff' },
                       { id: 'about', label: 'About Us' },

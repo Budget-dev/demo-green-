@@ -26,6 +26,37 @@ export type ActiveRoute =
   | 'track'
   | 'admin';
 
+const VALID_ROUTES: ActiveRoute[] = [
+  'home',
+  'about',
+  'services',
+  'gallery',
+  'contact',
+  'book',
+  'track',
+  'admin',
+];
+
+function parseLocationRoute(): { route: ActiveRoute; trackId: string | null } {
+  if (typeof window === 'undefined') return { route: 'home', trackId: null };
+  const rawPath = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  const segments = rawPath ? rawPath.split('/') : [];
+  const first = segments[0] || '';
+  if (first === 'track' && segments[1]) {
+    return { route: 'track', trackId: segments[1].toUpperCase() };
+  }
+  const matched = VALID_ROUTES.includes(first as ActiveRoute)
+    ? (first as ActiveRoute)
+    : 'home';
+  return { route: matched, trackId: null };
+}
+
+function getPathForRoute(nextRoute: ActiveRoute, trackId?: string | null): string {
+  if (nextRoute === 'home') return '/';
+  if (nextRoute === 'track' && trackId) return `/track/${encodeURIComponent(trackId)}`;
+  return `/${nextRoute}`;
+}
+
 export function mapServiceToJourneyId(serviceId?: string): JourneyServiceId {
   if (!serviceId) return 'home-cleaning';
   if (serviceId.includes('garden')) return 'garden-maintenance';
@@ -34,10 +65,11 @@ export function mapServiceToJourneyId(serviceId?: string): JourneyServiceId {
 }
 
 export function App() {
-  const [route, setRoute] = useState<ActiveRoute>('home');
+  const initialLoc = parseLocationRoute();
+  const [route, setRouteState] = useState<ActiveRoute>(initialLoc.route);
   const [bookingInitialService, setBookingInitialService] =
     useState<JourneyServiceId>('home-cleaning');
-  const [trackBookingId, setTrackBookingId] = useState<string | null>(null);
+  const [trackBookingId, setTrackBookingId] = useState<string | null>(initialLoc.trackId);
 
   const [favorites, setFavorites] = useState<string[]>([
     'full-home-deep-clean',
@@ -49,6 +81,27 @@ export function App() {
   const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [forceMobilePreview, setForceMobilePreview] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const setRoute = (nextRoute: ActiveRoute, nextTrackId?: string | null) => {
+    setRouteState(nextRoute);
+    const targetPath = getPathForRoute(
+      nextRoute,
+      nextRoute === 'track' ? nextTrackId ?? trackBookingId : undefined
+    );
+    if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+  };
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const parsed = parseLocationRoute();
+      setRouteState(parsed.route);
+      if (parsed.trackId) setTrackBookingId(parsed.trackId);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   useEffect(() => {
     const checkViewport = () => setIsMobileViewport(window.innerWidth < 768);
@@ -104,7 +157,7 @@ export function App() {
 
   const handleGoToTrack = (bookingId?: string) => {
     if (bookingId) setTrackBookingId(bookingId);
-    setRoute('track');
+    setRoute('track', bookingId ?? trackBookingId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

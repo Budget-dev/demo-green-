@@ -5,3 +5,4 @@ dist
 .env
 .firebase
 firebase-debug.log
+tsconfig.tsbuildinfo
